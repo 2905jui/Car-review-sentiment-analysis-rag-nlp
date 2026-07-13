@@ -1,102 +1,95 @@
-﻿python : 2026-07-12 18:44:10 | INFO     | CarReviewNLP | Loaded car_reviews.csv  ->  627 rows, 5 columns
-At line:1 char:1
-+ python -X utf8 src/preprocessing.py 2>&1 | Out-File -Encoding utf8 ou ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (2026-07-12 18:4...rows, 5 columns:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
+======================================================================
+  TASK 1 - DATA LOADING & INITIAL EXPLORATION
+======================================================================
+  Source file : data/car_reviews.csv
+  Generated   : 2026-07-13
 
 ======================================================================
   DATASET SHAPE
 ======================================================================
-  Rows    : 627
+  Rows    : 2000
   Columns : 5
 
 ======================================================================
   COLUMN INFO
 ======================================================================
      Column  Non-Null  Null   Dtype
-review_text       627     0     str
-     rating       627     0 float64
-  car_brand       627     0     str
-  car_model       627     0     str
-       date       627     0     str
+review_text      2000     0     str
+     rating      2000     0 float64
+  car_brand      2000     0     str
+  car_model      2000     0     str
+       date      2000     0     str
 
 ======================================================================
-  FIRST 5 ROWS  (review_text truncated to 80 chars)
+  FIRST 5 ROWS (review_text truncated to 80 characters)
 ======================================================================
-                                                                      review_text  rating car_brand car_model                     date
-The spirit of the MX-5 packaged into a sleek, economical and spacious hatchback ΓÇª     5.0     Mazda         3 2024-03-25T00:14:29.000Z
-I've only had the car since January but thus far extremely happy. The steering, ΓÇª     5.0     Mazda         3 2026-05-02T13:51:07.000Z
-Absolutely beautiful cars. The bp series. Sedan or hatch. Mine is Dec 2023. And ΓÇª     5.0     Mazda         3 2025-04-05T06:39:18.000Z
-The biggest piece of rubbish - designed so installing a Thermostat takes 1-2 dayΓÇª     1.0     Mazda         3 2024-09-21T06:48:10.000Z
-Excellent car for the price ΓÇô I've been really impressed with my 2010 BL Mazda 3ΓÇª     5.0     Mazda         3 2024-06-27T05:47:55.000Z
+                                                                        review_text  rating car_brand car_model                     date
+The spirit of the MX-5 packaged into a sleek, economical and spacious hatchback ...     5.0     Mazda         3 2024-03-25T00:14:29.000Z
+I've only had the car since January but thus far extremely happy. The steering, ...     5.0     Mazda         3 2026-05-02T13:51:07.000Z
+Absolutely beautiful cars. The bp series. Sedan or hatch. Mine is Dec 2023. And ...     5.0     Mazda         3 2025-04-05T06:39:18.000Z
+The biggest piece of rubbish - designed so installing a Thermostat takes 1-2 day...     1.0     Mazda         3 2024-09-21T06:48:10.000Z
+Excellent car for the price - I've been really impressed with my 2010 BL Mazda 3...     5.0     Mazda         3 2024-06-27T05:47:55.000Z
 
 ======================================================================
-  MISSING VALUES
+  DATA QUALITY
 ======================================================================
-     Column  Missing  % Missing
-review_text        0        0.0
-     rating        0        0.0
-  car_brand        0        0.0
-  car_model        0        0.0
-       date        0        0.0
+  Missing values
+    review_text : 0
+    rating      : 0
+    car_brand   : 0
+    car_model   : 0
+    date        : 0
 
-  Total missing cells : 0
-
-======================================================================
-  DUPLICATE ROWS
-======================================================================
-  Exact duplicate rows : 0
-  Duplicate review_text only : 0
+  Total missing cells         : 0
+  Exact duplicate rows        : 0
+  Duplicate review_text values: 0
 
 ======================================================================
-  DESCRIPTIVE STATISTICS ΓÇö Numeric Columns
+  DESCRIPTIVE STATISTICS - RATING
 ======================================================================
-       rating
-count  627.00
-mean     3.83
-std      1.49
-min      1.00
-25%      3.00
-50%      5.00
-75%      5.00
-max      5.00
+        rating
+count  2000.00
+mean      3.94
+std       1.40
+min       1.00
+25%       3.00
+50%       5.00
+75%       5.00
+max       5.00
 
 ======================================================================
-  DESCRIPTIVE STATISTICS ΓÇö Categorical / Text Columns
+  CATEGORICAL / TEXT SUMMARY
 ======================================================================
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        review_text car_brand car_model                      date
-count                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           627       627       627                       627
-unique                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          627        10        19                       627
-top     The spirit of the MX-5 packaged into a sleek, economical and spacious hatchback ΓÇô It's rare to find an economical hatchback you actually find engaging to drive. Most options in this category are simply tools to get you from A to B without much fuss or expense. The Mazda 3 does just that, but with some meaningful improvements that go a long way to making it my top-pick when shopping for a sensible hatchback. This is the last ΓÇª generation to come with a manual transmission, and that's a shame. It's well presented inside the cabin with a gorgeous shifter wrapped in a leather boot. Shifts are light but rewarding, and you won't complain about leg cramps in traffic thanks to an effortless clutch pedal feel. It has a mechanically simply naturally aspirated motor. That does mean fuel consumption can be a little higher compared to a turbo-charged alternative. However, it feels more responsive and can be fun to rev when experiencing moments of driving enthusiasm. Some might feel this engine is underpowered. That's true for those planning on executing multiple overtakes on a single-lane highway while in a fully loaded vehicle. Otherwise, it's adequate power for most of your driving needs. The Mazda 3 feels wide and planted on the road. It is front-wheel drive, but that doesn't dramatically affect how it corners. It's light on its tyres, and that round leather wrapped steering wheel allows you to carve corners in a way you could never in an SUV alternative. The cloth seats and softly sprung suspension are extremely comfortable when conquering the daily drive and even on some uneven back roads that you might encounter on a weekend away. It has a low-down driving position which might be less-than-ideal for those who are chasing a higher seating position that you'd find in something like a Mazda CX-5. For some, the lack of a touch screen can be annoying. But many of my viewers voiced their appeal of using Mazda's dial instead. Meaning you get a finger print free screen, and have hard buttons to navigate the screen which can help avoid extra distraction while driving. There's plenty of space in the rear, but rear occupants might feel like they're getting a little less light thanks to smaller rear windows. And the boot offers space for you to take yourself and others on a road trip without feeling like you wish you'd opted for a larger car. I do believe this Quartzite paint is the perfect specification for the G25 Evolve. It stands out from a sea of Grey, White and Black cars in this category. *Disclaimer - I work for ProductReview as their independent car and motorbike expert. I borrow new cars and motorbikes from manufacturers and owners to review. I am not paid or incentivised by these brands to post reviews. I write and create content to provide insight and information about any new or used vehicle I can get my hands on.    Toyota    Pajero  2024-03-25T00:14:29.000Z
-2026-07-12 18:44:10 | INFO     | CarReviewNLP | Task 1 ΓÇö Data loading and exploration completed successfully.
-freq                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              1       200        35                         1
+                 review_text  car_brand  car_model  date
+  Non-null count         2000       2000       2000  2000
+  Unique values          2000         12         30  2000
+  Most frequent          n/a      Toyota     Pajero  n/a
+  Frequency              1          480         70    1
 
 ======================================================================
   RATING DISTRIBUTION
 ======================================================================
-rating
-1.0     98
-2.0     38
-3.0     53
-4.0    122
-5.0    316
+  Rating  Reviews
+     1.0      248
+     2.0      119
+     3.0      171
+     4.0      424
+     5.0     1038
 
 ======================================================================
   CAR BRAND DISTRIBUTION
 ======================================================================
-car_brand
-Toyota              200
-Mazda               130
-Mitsubishi           70
-Kia                  35
-Ford                 35
-Suzuki               32
-Subaru Australia     32
-SsangYong            32
-Honda                31
-Nissan               30
+  Toyota              480
+  Mitsubishi          280
+  Mazda               270
+  Honda               206
+  Nissan              178
+  Kia                 140
+  Subaru Australia    137
+  Ford                 70
+  BMW                  70
+  Suzuki               67
+  SsangYong            67
+  Isuzu                35
 
-[OK]  Task 1 complete.  Dataset loaded and explored.
-
+[OK] Task 1 complete. Dataset loaded and explored successfully.
