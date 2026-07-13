@@ -471,6 +471,23 @@ class RAGPipeline:
         -------
         str -- formatted response.
         """
+        return self.ask_with_evidence(query, top_k)["response"]
+
+    def ask_with_evidence(self, query: str, top_k: int = None) -> dict:
+        """Answer a question and return the retrieved review evidence.
+
+        This method is useful for user interfaces: ``response`` is the
+        generated answer, while ``sources`` contains the reviews used to
+        produce it.  ``ask`` remains the simple string-only API.
+        """
+        query = query.strip()
+        if not query:
+            return {
+                "response": "Please enter a question about car reviews.",
+                "parsed_query": None,
+                "sources": pd.DataFrame(),
+            }
+
         k = top_k or self.top_k
 
         # Step 1: Parse query
@@ -487,8 +504,12 @@ class RAGPipeline:
             )
 
         if results.empty:
-            return (f"No relevant reviews found for: \"{query}\"\n"
-                    f"Try a different query or check the brand name.")
+            return {
+                "response": (f"No relevant reviews found for: \"{query}\"\n"
+                             f"Try a different query or check the brand name."),
+                "parsed_query": parsed,
+                "sources": results,
+            }
 
         # Step 3: Build context
         context = self.context_builder.build_context(results, self.df)
@@ -496,7 +517,11 @@ class RAGPipeline:
         # Step 4: Generate response
         response = self.generator.generate(parsed, context)
 
-        return response
+        return {
+            "response": response,
+            "parsed_query": parsed,
+            "sources": results,
+        }
 
 
 # ╔══════════════════════════════════════════════════════════════════════════╗
