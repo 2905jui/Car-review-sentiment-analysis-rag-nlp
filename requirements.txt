@@ -1,0 +1,60 @@
+# Car Review Sentiment Analysis & RAG NLP Pipeline
+# Dependencies for all project modules
+# 
+# Install with: pip install -r requirements.txt
+# 
+# Python Version: 3.14+ (tested on 3.14.3)
+# 
+# Note: gensim is optional (Python 3.14 C extension incompatibility)
+#       Pipeline uses TF-IDF embeddings as fallback if gensim unavailable
+
+# ============================================================================
+# Core Data Processing & Scientific Computing
+# ============================================================================
+pandas>=1.5.0              # Data manipulation and analysis (CSV, DataFrames)
+numpy>=1.23.0              # Numerical computing and array operations
+scipy>=1.9.0               # Scientific computing (statistics, linear algebra)
+
+# ============================================================================
+# Web Scraping & HTTP
+# ============================================================================
+requests>=2.28.0           # HTTP library for ProductReview.com.au scraping
+beautifulsoup4>=4.11.0     # HTML parsing and extraction
+urllib3>=1.26.0            # HTTP client with retry logic (via requests)
+
+# ============================================================================
+# Natural Language Processing
+# ============================================================================
+spacy>=3.5.0               # Core NLP pipeline (tokenization, tagging, NER)
+# REQUIRED: Download spaCy model with: python -m spacy download en_core_web_sm
+
+# ============================================================================
+# Machine Learning & Text Vectorization
+# ============================================================================
+scikit-learn>=1.1.0        # TF-IDF vectorization, metrics, similarity functions
+
+# ============================================================================
+# Data Visualization
+# ============================================================================
+matplotlib>=3.6.0          # Plotting library for charts and graphs
+seaborn>=0.12.0            # Statistical data visualization
+wordcloud>=1.9.0           # Word cloud generation for EDA
+
+# ============================================================================
+# Model Persistence
+# ============================================================================
+joblib>=1.2.0              # Serialization of ML models and large arrays
+
+# ============================================================================
+# Optional: Word Embeddings (Python 3.14 compatibility issues)
+# ============================================================================
+# gensim>=4.1.0              # Word2Vec and document embeddings
+# Note: Uncomment if you resolve Python 3.14 C extension compatibility.
+#       Current fallback: TF-IDF embeddings work perfectly as substitute
+
+# ============================================================================
+# Development Tools (optional)
+# ============================================================================
+# pytest>=7.0.0              # Unit testing framework
+# black>=22.0.0              # Code formatter
+# flake8>=5.0.0              # Code linter

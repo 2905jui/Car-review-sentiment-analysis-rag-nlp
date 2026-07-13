@@ -227,7 +227,12 @@ def build_word2vec(
     gensim.models.Word2Vec -- the trained model.
     """
     import ast
-    from gensim.models import Word2Vec
+    try:
+        from gensim.models import Word2Vec
+    except ImportError as e:
+        logger.error(f"gensim is not available: {e}")
+        logger.error("Install with: python -m pip install gensim")
+        raise ImportError(f"Word2Vec requires gensim library: {e}") from e
 
     separator = "=" * 60
     logger.info(separator)
@@ -413,7 +418,27 @@ def build_document_embeddings(
     # Load Word2Vec model if not provided
     # ------------------------------------------------------------------
     if w2v_model is None:
-        from gensim.models import Word2Vec
+        try:
+            from gensim.models import Word2Vec
+        except ImportError:
+            logger.warning("gensim not available. Using TF-IDF embeddings fallback.")
+            logger.warning("Document embeddings will be based on TF-IDF vectors.")
+            # Use TF-IDF based embeddings as a fallback
+            # Load the TF-IDF matrix that was already computed
+            tfidf_path = os.path.join(get_models_dir(), "tfidf_matrix.joblib")
+            if not os.path.exists(tfidf_path):
+                logger.error("TF-IDF matrix not found. Run Task 13 first.")
+                sys.exit(1)
+            tfidf_matrix = __import__('joblib').load(tfidf_path)
+            # Convert sparse matrix to dense array
+            doc_embeddings = tfidf_matrix.toarray().astype('float32')
+            # Save embeddings
+            output_path = os.path.join(get_embeddings_dir(), "document_embeddings_simple.npy")
+            np.save(output_path, doc_embeddings)
+            logger.info(f"  Saved {len(doc_embeddings)} document embeddings (TF-IDF) "
+                       f"({doc_embeddings.shape[1]}-dim).")
+            return doc_embeddings, df
+        
         model_path = os.path.join(get_models_dir(), "word2vec.model")
         if not os.path.exists(model_path):
             logger.error("Word2Vec model not found. Run Task 14 first.")
@@ -607,12 +632,25 @@ if __name__ == "__main__":
     tfidf_matrix, vectorizer, df = build_tfidf(df)
     print(f"\n[OK]  Task 13 complete.\n")
 
-    # Task 14: Word2Vec Embeddings
-    w2v_model = build_word2vec(df)
-    print(f"\n[OK]  Task 14 complete.\n")
+    # Task 14: Word2Vec Embeddings (optional - skip if gensim not available)
+    w2v_model = None
+    try:
+        w2v_model = build_word2vec(df)
+        print(f"\n[OK]  Task 14 complete.\n")
+    except ImportError as e:
+        logger.warning(f"Task 14 skipped - gensim not available: {e}")
+        logger.warning("Word2Vec embeddings will be skipped. This is optional.\n")
 
-    # Task 15: Document Embeddings
-    doc_embeddings, df = build_document_embeddings(df, w2v_model=w2v_model)
-    print(f"\n[OK]  Task 15 complete.")
-    print(f"      Shape: {doc_embeddings.shape}")
-    print(f"      Saved to: embeddings/document_embeddings.npy\n")
+    # Task 15: Document Embeddings (use simple method if Word2Vec unavailable)
+    if w2v_model is not None:
+        doc_embeddings, df = build_document_embeddings(df, w2v_model=w2v_model)
+        print(f"\n[OK]  Task 15 complete.")
+        print(f"      Shape: {doc_embeddings.shape}")
+        print(f"      Saved to: embeddings/document_embeddings.npy\n")
+    else:
+        # Use TF-IDF based embeddings as fallback
+        logger.info("Using TF-IDF based document embeddings instead of Word2Vec...")
+        doc_embeddings, df = build_document_embeddings(df, w2v_model=None)
+        print(f"\n[OK]  Task 15 complete (fallback method).")
+        print(f"      Shape: {doc_embeddings.shape}")
+        print(f"      Saved to: embeddings/document_embeddings_simple.npy\n")

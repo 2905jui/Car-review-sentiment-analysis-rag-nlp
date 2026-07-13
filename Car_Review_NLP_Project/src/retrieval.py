@@ -94,16 +94,26 @@ class ReviewRetriever:
             self.doc_embeddings = np.load(emb_path)
             logger.info(f"  Loaded doc embeddings ({self.doc_embeddings.shape})")
         else:
-            logger.warning("  Document embeddings not found.")
+            # Try fallback path
+            emb_fallback = os.path.join(get_embeddings_dir(), "document_embeddings_simple.npy")
+            if os.path.exists(emb_fallback):
+                self.doc_embeddings = np.load(emb_fallback)
+                logger.info(f"  Loaded doc embeddings fallback ({self.doc_embeddings.shape})")
+            else:
+                logger.warning("  Document embeddings not found.")
 
         # --- Word2Vec (for query embedding) ---
-        from gensim.models import Word2Vec
-        w2v_path = os.path.join(get_models_dir(), "word2vec.model")
-        if os.path.exists(w2v_path):
-            self.w2v_model = Word2Vec.load(w2v_path)
-            logger.info(f"  Loaded Word2Vec ({len(self.w2v_model.wv)} words)")
-        else:
-            logger.warning("  Word2Vec model not found.")
+        try:
+            from gensim.models import Word2Vec
+            w2v_path = os.path.join(get_models_dir(), "word2vec.model")
+            if os.path.exists(w2v_path):
+                self.w2v_model = Word2Vec.load(w2v_path)
+                logger.info(f"  Loaded Word2Vec ({len(self.w2v_model.wv)} words)")
+            else:
+                logger.warning("  Word2Vec model not found.")
+        except ImportError:
+            logger.warning("  gensim not available - Word2Vec embedding disabled.")
+            self.w2v_model = None
 
     # ------------------------------------------------------------------
     # Query preprocessing
@@ -212,9 +222,12 @@ class ReviewRetriever:
         # Get embedding scores
         if self.doc_embeddings is not None:
             query_emb = self._query_to_embedding(query)
-            emb_scores = cosine_similarity(
-                query_emb.reshape(1, -1), self.doc_embeddings
-            ).flatten()
+            if query_emb is not None:
+                emb_scores = cosine_similarity(
+                    query_emb.reshape(1, -1), self.doc_embeddings
+                ).flatten()
+            else:
+                emb_scores = np.zeros(len(self.df))
         else:
             emb_scores = np.zeros(len(self.df))
 
@@ -397,9 +410,9 @@ def run_retrieval_demo(df: pd.DataFrame) -> ReviewRetriever:
     emb_res = retriever.search(comparison_query, top_k=5, method="embedding")
     hybrid_res = retriever.search(comparison_query, top_k=5, method="hybrid")
 
-    tfidf_set = set(tfidf_res["review_index"])
-    emb_set = set(emb_res["review_index"])
-    hybrid_set = set(hybrid_res["review_index"])
+    tfidf_set = set(tfidf_res["review_index"]) if len(tfidf_res) > 0 else set()
+    emb_set = set(emb_res["review_index"]) if len(emb_res) > 0 else set()
+    hybrid_set = set(hybrid_res["review_index"]) if len(hybrid_res) > 0 else set()
 
     print(f"\n  Query: \"{comparison_query}\"")
     print(f"    TF-IDF ∩ Embedding  : {len(tfidf_set & emb_set)} / 5 overlap")

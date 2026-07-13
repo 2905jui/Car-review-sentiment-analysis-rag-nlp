@@ -5,11 +5,16 @@ site APIs.  Please use a modest target and respect ProductReview's terms of use
 and robots.txt when running it.
 """
 
+import random
 import re
+import time
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 
 BASE_URL = "https://www.productreview.com.au"
@@ -18,18 +23,24 @@ OUTPUT_FILE = "car_reviews.csv"
 # A larger default dataset. The crawl is round-robin across listings so this
 # target is spread across brands instead of being dominated by the first brand.
 TARGET_REVIEWS = 2000
-MAX_LISTINGS = 30
-MAX_PAGES_PER_LISTING = 100
+MAX_LISTINGS = 80
+MAX_PAGES_PER_LISTING = 20
+MAX_CATEGORY_PAGES = 4
+REQUEST_DELAY_SECONDS = 1.2
+MAX_RETRIES = 5
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
 HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/126.0.0.0 Safari/537.36"
-    ),
     "Accept-Language": "en-AU,en;q=0.9",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Referer": BASE_URL + "/",
 }
+
+USER_AGENTS = [
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+]
 
 COLUMNS = [
     "review_text",
@@ -49,15 +60,41 @@ def clean_text(value):
     return re.sub(r"\s+", " ", str(value).replace("\xa0", " ")).strip()
 
 
-def get_soup(session, url):
+def build_headers():
+    headers = dict(HEADERS)
+    headers["User-Agent"] = random.choice(USER_AGENTS)
+    return headers
+
+
+def page_url_for(listing_url, page):
+    """Build the URL for a listing page while preserving any existing query string."""
+    if page <= 1:
+        return listing_url
+
+    parts = urlsplit(listing_url)
+    query_params = dict(parse_qsl(parts.query, keep_blank_values=True))
+    query_params["page"] = str(page)
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query_params), parts.fragment))
+
+
+def get_soup(session, url, max_retries=MAX_RETRIES):
     """Return parsed HTML, or None when a request cannot be used."""
-    try:
-        response = session.get(url, timeout=30)
-        response.raise_for_status()
-        return BeautifulSoup(response.text, "html.parser")
-    except requests.RequestException as exc:
-        print("Request failed for {}: {}".format(url, exc))
-        return None
+    for attempt in range(1, max_retries + 1):
+        try:
+            time.sleep(REQUEST_DELAY_SECONDS)
+            response = session.get(url, timeout=30, headers=build_headers())
+            if response.status_code in RETRYABLE_STATUS_CODES:
+                raise requests.HTTPError("{} for {}".format(response.status_code, url))
+            response.raise_for_status()
+            return BeautifulSoup(response.text, "html.parser")
+        except requests.RequestException as exc:
+            if attempt >= max_retries:
+                print("Request failed for {}: {}".format(url, exc))
+                return None
+            backoff = REQUEST_DELAY_SECONDS * attempt + random.uniform(0.2, 0.6)
+            print("Retrying {} in {:.1f}s after {}".format(url, backoff, exc))
+            time.sleep(backoff)
+    return None
 
 
 def listing_urls(category_soup):
@@ -147,11 +184,30 @@ def extract_reviews(listing_soup, brand, model):
 def scrape(target=TARGET_REVIEWS):
     session = requests.Session()
     session.headers.update(HEADERS)
+    retry = Retry(total=MAX_RETRIES, backoff_factor=0.8, status_forcelist=list(RETRYABLE_STATUS_CODES), allowed_methods=["GET"])
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+
     category_soup = get_soup(session, CATEGORY_URL)
     if category_soup is None:
         return pd.DataFrame(columns=COLUMNS)
 
-    urls = listing_urls(category_soup)[:MAX_LISTINGS]
+    urls = []
+    seen_urls = set()
+    for category_page in range(1, MAX_CATEGORY_PAGES + 1):
+        category_url = CATEGORY_URL if category_page == 1 else page_url_for(CATEGORY_URL, category_page)
+        category_soup = get_soup(session, category_url)
+        if category_soup is None:
+            continue
+        for url in listing_urls(category_soup):
+            if url not in seen_urls:
+                seen_urls.add(url)
+                urls.append(url)
+        if len(urls) >= MAX_LISTINGS:
+            break
+
+    urls = urls[:MAX_LISTINGS]
     if not urls:
         print("No car listing URLs were found. The site's HTML may have changed.")
         return pd.DataFrame(columns=COLUMNS)
@@ -168,8 +224,7 @@ def scrape(target=TARGET_REVIEWS):
             break
         next_active_urls = []
         for listing_url in active_urls:
-            separator = "&" if "?" in listing_url else "?"
-            page_url = listing_url if page == 1 else listing_url + separator + "page=" + str(page)
+            page_url = page_url_for(listing_url, page)
             soup = get_soup(session, page_url)
             if soup is None:
                 continue
